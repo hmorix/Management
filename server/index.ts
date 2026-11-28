@@ -21,7 +21,7 @@ app.use(helmet({
 }));
 
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: process.env.CLIENT_URL || true,
   credentials: true,
 }));
 
@@ -54,15 +54,17 @@ app.use('/api/sql', sqlRouter);
 app.use('/api/health', healthRouter);
 app.use('/api/schedule', scheduleRouter);
 
-// Start scheduler
-startScheduler();
+// Start scheduler (skip in serverless environment)
+if (!process.env.VERCEL) {
+  startScheduler();
+}
 
 // Health check
 app.get('/ping', (_, res) => res.json({ ok: true, time: new Date().toISOString() }));
 
-// Serve built client in production
+// Serve built client in production (non-serverless)
 import fs from 'fs';
-const clientDist = path.join(__dirname, '../../client/dist');
+const clientDist = path.join(__dirname, '../dist');
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get('*', (_, res) => {
@@ -70,8 +72,10 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`🚀 Supabase Hub Server running on port ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`🚀 Supabase Hub Server running on port ${PORT}`);
+  });
+}
 
 export default app;
